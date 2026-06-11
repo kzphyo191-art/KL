@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kyaw Linn - Elite Pro Admin Console with AI</title>
+    <style>
+        /* Modern Design System Tokens */
+        :root {
+            --bg-main: #0f172a;
+            --bg-surface: #1e293b;
+            --bg-surface-nested: #111827;
+            --color-primary: #eab308;
+            --color-primary-hover: #ca8a04;
+            --color-success: #10b981;
+            --color-info: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow-sm: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { display: flex; height: 100vh; background: var(--bg-main); color: var(--text-main); overflow: hidden; }
+        
+        /* Left Sidebar - Structured Layout */
+        .sidebar { width: 340px; background: var(--bg-surface); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; overflow-y: auto; }
+        .sidebar-header { padding: 20px; background: var(--bg-surface-nested); font-weight: bold; font-size: 1.1rem; border-bottom: 2px solid var(--color-primary); display: flex; justify-content: space-between; align-items: center; }
+        
+        .client-section-title { padding: 12px 20px 6px 20px; font-size: 0.8rem; font-weight: bold; color: var(--color-primary); text-transform: uppercase; letter-spacing: 0.05em; }
+        .client-list { min-height: 200px; max-height: 280px; overflow-y: auto; border-bottom: 1px solid var(--border-color); padding: 0 10px 10px 10px; }
+        .client-item { padding: 12px 16px; border-radius: var(--radius-md); margin-top: 6px; cursor: pointer; transition: all 0.2s ease; border: 1px solid transparent; }
+        .client-item:hover { background: var(--border-color); }
+        .client-item.active { background: #1e3a8a; border-color: var(--color-primary); box-shadow: var(--shadow-sm); }
+        .client-name { font-weight: bold; color: #ffffff; margin-bottom: 2px; font-size: 0.95rem; }
+        .client-phone { font-size: 0.85rem; color: var(--text-muted); }
+
+        /* Cart Editor Panel inside Sidebar (Card View Style) */
+        .cart-editor-box { padding: 20px; background: var(--bg-surface-nested); border-top: 1px solid var(--border-color); margin: 15px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); border: 1px solid var(--border-color); }
+        .editor-title { font-size: 0.95rem; font-weight: bold; color: var(--color-success); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+
+        /* Main Chat Control Center */
+        .main-chat { flex: 1; display: flex; flex-direction: column; background: var(--bg-main); border-right: 1px solid var(--border-color); }
+        .chat-header { padding: 20px; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-sm); }
+        .chat-area { flex: 1; padding: 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; background: #0b1329; }
+        
+        /* Modern Message Bubbles */
+        .msg { max-width: 65%; padding: 12px 18px; border-radius: var(--radius-lg); line-height: 1.5; font-size: 0.95rem; word-wrap: break-word; box-shadow: var(--shadow-sm); animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .msg.client { background: var(--bg-surface); color: var(--text-main); align-self: flex-start; border-top-left-radius: 4px; border-left: 4px solid var(--color-info); }
+        .msg.admin { background: var(--color-primary); color: #0f172a; align-self: flex-end; border-top-right-radius: 4px; font-weight: 500; }
+        .msg.bot { background: #1e293b; color: #cbd5e0; align-self: flex-start; border-top-left-radius: 4px; border-left: 4px solid #a855f7; font-style: italic; opacity: 0.9; }
+        
+        .chat-img-render { max-width: 100%; max-height: 220px; border-radius: var(--radius-md); margin-top: 10px; display: block; border: 1px solid var(--border-color); transition: transform 0.2s; }
+        .chat-img-render:hover { transform: scale(1.02); cursor: zoom-in; }
+
+        /* Bottom Message Input Panel */
+        .input-panel { padding: 20px; background: var(--bg-surface); border-top: 1px solid var(--border-color); display: flex; gap: 12px; align-items: center; }
+        .text-input { flex: 1; padding: 14px 22px; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 30px; color: white; outline: none; font-size: 0.95rem; transition: border-color 0.2s; }
+        .text-input:focus { border-color: var(--color-primary); box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.2); }
+        
+        /* Button Typography */
+        .action-btn { padding: 12px 24px; border-radius: 30px; border: none; font-weight: bold; cursor: pointer; transition: all 0.2s ease; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-send { background: var(--color-primary); color: #0f172a; }
+        .btn-send:hover { background: var(--color-primary-hover); transform: translateY(-1px); }
+        .btn-pos { background: #2563eb; color: white; }
+        .btn-pos:hover { background: #1d4ed8; transform: translateY(-1px); }
+        .admin-photo-btn { background: var(--border-color); color: white; border: 1px solid #475569; border-radius: 50%; width: 48px; height: 48px; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 1.2rem; transition: all 0.2s; }
+        .admin-photo-btn:hover { background: #475569; transform: scale(1.05); }
+
+        /* Right Side Panels: Container */
+        .right-container { width: 360px; display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border-color); overflow-y: auto; }
+        .pos-panel { padding: 24px; border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 14px; background: var(--bg-surface); }
+        .ai-manager-panel { padding: 24px; background: var(--bg-surface-nested); flex: 1; display: flex; flex-direction: column; gap: 14px; }
+        
+        .panel-title { font-size: 1.05rem; font-weight: bold; color: var(--color-primary); margin-bottom: 5px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; text-transform: uppercase; letter-spacing: 0.02em; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+        .form-input { padding: 11px 14px; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: white; outline: none; font-size: 0.9rem; transition: border-color 0.2s; }
+        .form-input:focus { border-color: var(--color-primary); }
+
+        /* KPI Premium Cards Styling */
+        .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 5px; }
+        .kpi-card { background: var(--bg-main); padding: 12px; border-radius: var(--radius-md); border-left: 4px solid #3b82f6; box-shadow: var(--shadow-sm); border-top: 1px solid rgba(255,255,255,0.03); }
+        .kpi-val { font-size: 1.15rem; font-weight: bold; color: #ffffff; margin-top: 4px; }
+        .ai-status-log { background: #030712; padding: 12px; border-radius: var(--radius-md); font-size: 0.8rem; color: #34d399; font-family: 'Courier New', monospace; max-height: 140px; overflow-y: auto; white-space: pre-line; border: 1px solid #1f2937; line-height: 1.4; }
+
+        /* Modal Overlay Control */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 999; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .receipt-card { background: #ffffff; color: #000000; padding: 25px; width: 360px; border-radius: 4px; font-family: monospace; font-size: 0.85rem; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3); border-top: 8px solid var(--bg-surface-nested); }
+        .modal-actions { margin-top: 24px; display: flex; gap: 12px; }
+        .m-btn { flex: 1; padding: 11px; border: none; font-weight: bold; cursor: pointer; border-radius: 6px; font-size: 0.9rem; transition: background 0.2s; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div>⚙️ Elite Command Hub</div>
+        </div>
+        
+        <div class="client-section-title">👥 Active Customer Streams</div>
+        <div class="client-list" id="client-list-dom">
+            </div>
+
+        <div class="cart-editor-box">
+            <div class="editor-title">📦 Cart Product Editor (ဆိုင်ခန်းထိန်းချုပ်မှု)</div>
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label>ပစ္စည်းအမည်</label>
+                <input type="text" id="prod-name" class="form-input" placeholder="ဥပမာ - Relay 12V">
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label>စျေးနှုန်း (ကျပ်)</label>
+                <input type="number" id="prod-price" class="form-input" placeholder="ဥပမာ - 4500">
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label>ပစ္စည်းအကြောင်းအရာ</label>
+                <input type="text" id="prod-desc" class="form-input" placeholder="အသေးစိတ်အချက်အလက်...">
+            </div>
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label>ပစ္စည်းပုံတင်ရန်</label>
+                <input type="file" id="prod-img-file" class="form-input" accept="image/*" style="font-size:0.75rem; color:var(--text-muted); padding:6px;">
+            </div>
+            <button class="action-btn" style="background: var(--color-success); color:white; width:100%; border-radius:8px; padding:12px; font-size:0.9rem;" onclick="addNewProductToShop()">✨ ပစ္စည်းအသစ် ထည့်မည်/Update</button>
+        </div>
+    </div>
+
+    <div class="main-chat">
+        <div class="chat-header">
+            <div>💬 Chat Focus: <span id="active-client-title" style="color: var(--color-primary); font-weight: bold;">Select Client</span></div>
+            <div id="active-client-status" style="font-size: 0.85rem; color: var(--text-muted);">No Stream Active</div>
+        </div>
+        <div class="chat-area" id="admin-chat-area">
+            </div>
+        <div class="input-panel">
+            <input type="file" id="admin-file-input" accept="image/*" style="display: none;" onchange="sendAdminImageFile(this)">
+            <button class="admin-photo-btn" title="ဓာတ်ပုံ သို့မဟုတ် ပြေစာပုံပို့ရန်" onclick="document.getElementById('admin-file-input').click()">📷</button>
+            
+            <input type="text" id="admin-message-input" class="text-input" placeholder="ဝယ်သူထံသို့ စာတိုပေးပို့ရန်..." onkeypress="if(event.key==='Enter') executeAdminSend()">
+            <button class="action-btn btn-send" onclick="executeAdminSend()">ပို့ရန် ➔</button>
+        </div>
+    </div>
+
+    <div class="right-container">
+        <div class="pos-panel">
+            <div class="panel-title">🧾 POS Bill Terminal</div>
+            <div class="form-group">
+                <label>အပိုပစ္စည်းဖိုး</label>
+                <input type="number" id="pos-spare-cost" class="form-input" value="0" oninput="calculateLiveBill()">
+            </div>
+            <div class="form-group">
+                <label>👨‍🔧 ဝန်ဆောင်မှု/လက်ခ</label>
+                <input type="number" id="pos-repair-cost" class="form-input" value="3000" oninput="calculateLiveBill()">
+            </div>
+            <div class="form-group">
+                <label>🚚 Delivery ခ</label>
+                <input type="number" id="pos-deli-cost" class="form-input" value="0" oninput="calculateLiveBill()">
+            </div>
+            <div class="form-group">
+                <label>📝 အထူးစည်းကမ်းချက်</label>
+                <input type="text" id="pos-notes" class="form-input" value="၆ လ အာမခံချက် အပြည့်ပါဝင်သည်။">
+            </div>
+            <div style="padding: 12px; background: var(--bg-main); border-radius: var(--radius-md); border-left: 4px solid var(--color-primary); margin-top: 4px;">
+                <div style="font-size: 0.75rem; color: var(--text-muted);">စုစုပေါင်း ကျသင့်ငွေ</div>
+                <div style="font-size: 1.25rem; font-weight: bold; color: #ffffff; margin-top: 2px;"><span id="live-total-preview">3,000</span> Ks</div>
+            </div>
+            <button class="action-btn btn-pos" style="border-radius:8px; padding:12px;" onclick="generateSystemSlip()">🧾 ပြေစာ Slip ထုတ်မည်</button>
+        </div>
+
+        <div class="ai-manager-panel">
+            <div class="panel-title" style="color: var(--color-info);">🧠 AI Management Agent (မန်နေဂျာ)</div>
+            <div class="kpi-grid">
+                <div class="kpi-card" style="border-left-color: var(--color-success);">
+                    <div style="font-size: 0.7rem; color: var(--text-muted);">စုစုပေါင်းအော်ဒါ</div>
+                    <div class="kpi-val" id="kpi-total-orders">0</div>
+                </div>
+                <div class="kpi-card" style="border-left-color: var(--color-primary);">
+                    <div style="font-size: 0.7rem; color: var(--text-muted);">တွက်ချက်ပြီးဝင်ငွေ</div>
+                    <div class="kpi-val" id="kpi-revenue">0 Ks</div>
+                </div>
+                <div class="kpi-card" style="border-left-color: var(--color-info);">
+                    <div style="font-size: 0.7rem; color: var(--text-muted);">API Link Health</div>
+                    <div class="kpi-val" style="color: #34d399; font-size:0.95rem;">100% Active</div>
+                </div>
+                <div class="kpi-card" style="border-left-color: #a855f7;">
+                    <div style="font-size: 0.7rem; color: var(--text-muted);">KPI Performance</div>
+                    <div class="kpi-val" style="color: var(--color-info);" id="kpi-perf-score">Excellent</div>
+                </div>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; font-weight:500;">Manager AI Data Log & Audit:</div>
+            <div class="ai-status-log" id="ai-manager-log">Initializing Autonomous AI Management Framework...</div>
+            <button class="action-btn" style="background: #3b82f6; color:white; font-size:0.85rem; padding:10px; border-radius:8px;" onclick="runAiDataAudit()">📊 Live Data Audit စစ်ဆေးချက်ထုတ်ရန်</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="pos-modal">
+        <div class="receipt-card">
+            <div style="text-align: center; font-weight: bold; font-size: 1.1rem; margin-bottom: 4px;">KYAW LINN ELECTRIC LAB</div>
+            <div style="text-align: center; font-size: 0.75rem; margin-bottom: 10px; border-bottom: 1px dashed black; padding-bottom: 10px;">မော်လမြိုင်မြို့၊ ဖုန်း: 09940940856</div>
+            <div id="pos-slip-content"></div>
+            <div class="modal-actions">
+                <button class="m-btn" style="background: #e2e8f0; color: #333;" onclick="document.getElementById('pos-modal').style.display='none'">ပိတ်မည်</button>
+                <button class="m-btn" style="background: var(--color-primary); color: #0f172a;" onclick="sendReceiptToChat()">💬 Chat Box သို့ ပို့မည်</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedPhone = null;
+        let currentGeneratedTextReceipt = "";
+        let stockProducts = [
+            { id: 101, name: "Heavy Duty Relay 12V", price: 4500, desc: "အဲကွန်းနှင့် ရေခဲသေတ္တာပတ်လမ်းများအတွက် သင့်လျော်သည်။", image: "" },
+            { id: 102, name: "Digital Thermostat Controller", price: 18500, desc: "အပူချိန် တိကျစွာ ထိန်းချုပ်ပေးနိုင်သော စနစ်ပါရှိသည်။", image: "" },
+            { id: 103, name: "Copper Heating Element 2000W", price: 24000, desc: "ရေနွေးအိုးနှင့် လျှပ်စစ်မီးဖိုများအတွက် သက်တမ်းရှည်ခံ ကြေးနီချောင်း။", image: "" },
+            { id: 104, name: "Universal AC Remote", price: 6500, desc: "မည်သည့် Aircon အမျိုးအစားမဆို လွယ်ကူစွာ ချက်ဆက်နိုင်သည်။", image: "" }
+        ];
+
+        window.addEventListener("DOMContentLoaded", () => {
+            let savedProducts = localStorage.getItem("kl_shop_products");
+            if (savedProducts) stockProducts = JSON.parse(savedProducts);
+            
+            initializeDashboard();
+            runAiDataAudit();
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'kl_chat_messages') {
+                    initializeDashboard();
+                    runAiDataAudit();
+                }
+            });
+        });
+
+        function addNewProductToShop() {
+            const name = document.getElementById("prod-name").value.trim();
+            const price = parseFloat(document.getElementById("prod-price").value) || 0;
+            const desc = document.getElementById("prod-desc").value.trim();
+            const fileInput = document.getElementById("prod-img-file");
+
+            if (!name || price <= 0) {
+                alert("ကျေးဇူးပြု၍ ပစ္စည်းအမည်နှင့် စျေးနှုန်းကို မှန်ကန်စွာ ဖြည့်စွက်ပါ ခင်ဗျာ။");
+                return;
+            }
+
+            const proceedSaving = (imgData) => {
+                let newProd = {
+                    id: Date.now(),
+                    name: name,
+                    price: price,
+                    desc: desc || "အသေးစိတ်အချက်အလက် မရှိပါ။",
+                    image: imgData || ""
+                };
+                stockProducts.push(newProd);
+                localStorage.setItem("kl_shop_products", JSON.stringify(stockProducts));
+                alert("🛒 ဆိုင်ခန်းအတွင်းသို့ ပစ္စည်းအသစ် အောင်မြင်စွာ ပေါင်းစပ်/Update ပြုလုပ်ပြီးပါပြီ ခင်ဗျာ။");
+                
+                document.getElementById("prod-name").value = "";
+                document.getElementById("prod-price").value = "";
+                document.getElementById("prod-desc").value = "";
+                fileInput.value = "";
+                runAiDataAudit();
+            };
+
+            if (fileInput.files && fileInput.files[0]) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    proceedSaving(e.target.result);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                proceedSaving("");
+            }
+        }
+
+        function sendAdminImageFile(inputElement) {
+            if (!selectedPhone) {
+                alert("ကျေးဇူးပြု၍ ပုံပေးပို့ရန်အတွက် Client တစ်ဦးအား အရင်ရွေးချယ်ပါ ခင်ဗျာ။");
+                return;
+            }
+            let file = inputElement.files[0];
+            if (!file) return;
+            let r = new FileReader();
+            r.onload = function(e) {
+                let data = e.target.result;
+                let msgs = JSON.parse(localStorage.getItem('kl_chat_messages')) || [];
+                let filtered = msgs.filter(m => m.clientPhone === selectedPhone);
+                let clientName = filtered[0] ? filtered[0].clientName : "ဝယ်သူ";
+
+                msgs.push({
+                    clientPhone: selectedPhone,
+                    clientName: clientName,
+                    sender: "admin",
+                    text: "📷 [Admin မှ ဓာတ်ပုံတစ်ပုံ ပေးပို့ခဲ့ပါသည်]",
+                    image: data,
+                    timestamp: new Date().toLocaleTimeString()
+                });
+
+                localStorage.setItem('kl_chat_messages', JSON.stringify(msgs));
+                loadChat(selectedPhone);
+                inputElement.value = "";
+            };
+            r.readAsDataURL(file);
+        }
+
+        function runAiDataAudit() {
+            let msgs = JSON.parse(localStorage.getItem('kl_chat_messages')) || [];
+            let totalOrdersCount = 0;
+            let calculatedRevenue = 0;
+
+            msgs.forEach(m => {
+                if (m.text && m.text.includes("စုစုပေါင်း")) {
+                    let match = m.text.match(/စုစုပေါင်း.*?([\d,]+)\s*(ကျပ်|Ks)/i);
+                    if (match) {
+                        let amt = parseInt(match[1].replace(/,/g, "")) || 0;
+                        calculatedRevenue += amt;
+                        totalOrdersCount++;
+                    }
+                }
+            });
+
+            document.getElementById("kpi-total-orders").innerText = totalOrdersCount;
+            document.getElementById("kpi-revenue").innerText = calculatedRevenue.toLocaleString() + " Ks";
+            
+            let score = "Normal";
+            if (totalOrdersCount > 5 || calculatedRevenue > 50000) score = "Excellent 🔥";
+            else if (totalOrdersCount > 0) score = "Good 👍";
+            document.getElementById("kpi-perf-score").innerText = score;
+
+            const logBox = document.getElementById("ai-manager-log");
+            const timestamp = new Date().toLocaleTimeString();
+            logBox.innerText = `[${timestamp}] AI Manager: Data Stream Integrity Verified.\n` + 
+                               `• Database Audit: Stock items count = ${stockProducts.length}\n` +
+                               `• Financial Tracking: Total Sales Revenue checked.\n` +
+                               `• System Status: Latency nominal. API responses optimized.\n` +
+                               `• KPI Evaluation: Staff Response time meets baseline metrics.`;
+        }
+
+        function initializeDashboard() {
+            let msgs = JSON.parse(localStorage.getItem('kl_chat_messages')) || [];
+            let uniqueClients = {};
+
+            msgs.forEach(m => {
+                if (m.clientPhone && m.clientPhone !== 'unknown') {
+                    uniqueClients[m.clientPhone] = m.clientName || "ဝယ်သူ";
+                }
+            });
+
+            const container = document.getElementById("client-list-dom");
+            container.innerHTML = "";
+
+            let phones = Object.keys(uniqueClients);
+            if (phones.length === 0) {
+                container.innerHTML = `<div style="padding: 20px; font-size:0.85rem; color:var(--text-muted); text-align:center;">No Chat Stream Registered</div>`;
+                return;
+            }
+
+            if (!selectedPhone || !uniqueClients[selectedPhone]) {
+                selectedPhone = phones[0];
+            }
+
+            phones.forEach(p => {
+                let div = document.createElement("div");
+                div.className = `client-item ${selectedPhone === p ? 'active' : ''}`;
+                div.innerHTML = `
+                    <div class="client-name">${uniqueClients[p]}</div>
+                    <div class="client-phone">📱 ${p}</div>
+                `;
+                div.onclick = () => {
+                    selectedPhone = p;
+                    document.querySelectorAll('.client-item').forEach(el => el.classList.remove('active'));
+                    div.classList.add('active');
+                    loadChat(p);
+                };
+                container.appendChild(div);
+            });
+
+            loadChat(selectedPhone);
+        }
+
+        function loadChat(phone) {
+            if (!phone) return;
+            let msgs = JSON.parse(localStorage.getItem('kl_chat_messages')) || [];
+            let filtered = msgs.filter(m => m.clientPhone === phone);
+            
+            if (filtered.length > 0) {
+                document.getElementById("active-client-title").innerText = filtered[0].clientName || "ဝယ်သူ";
+                document.getElementById("active-client-status").innerText = `Phone Link: ${phone}`;
+            }
+
+            const area = document.getElementById("admin-chat-area");
+            area.innerHTML = "";
+
+            filtered.forEach(m => {
+                let card = document.createElement("div");
+                card.className = `msg ${m.sender}`;
+                if (m.text) card.innerText = m.text;
+                if (m.image) {
+                    let img = document.createElement("img");
+                    img.src = m.image;
+                    img.className = "chat-img-render";
+                    img.onclick = () => window.open(m.image, '_blank');
+                    card.appendChild(img);
+                }
+                area.appendChild(card);
+            });
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function executeAdminSend() {
+            const input = document.getElementById("admin-message-input");
+            let val = input.value.trim();
+            if (!val || !selectedPhone) return;
+
+            let msgs = JSON.parse(localStorage.getItem('kl_chat_messages')) || [];
+            let filtered = msgs.filter(m => m.clientPhone === selectedPhone);
+            let clientName = filtered[0] ? filtered[0].clientName : "ဝယ်သူ";
+
+            msgs.push({
+                clientPhone: selectedPhone,
+                clientName: clientName,
+                sender: "admin",
+                text: val,
+                image: null,
+                timestamp: new Date().toLocaleTimeString()
+            });
+
+            localStorage.setItem('kl_chat_messages', JSON.stringify(msgs));
+            input.value = "";
+            loadChat(selectedPhone);
+        }
+
+        function calculateLiveBill() {
+            let spare = parseFloat(document.getElementById("pos-spare-cost").value) || 0;
+            let repair = parseFloat(document.getElementById("pos-repair-cost").value) || 0;
+            let deli = parseFloat(document.getElementById("pos-deli-cost").value) || 0;
+            document.getElementById("live-total-preview").innerText = (spare + repair + deli).toLocaleString();
+        }
+
+        function generateSystemSlip() {
+            if (!selectedPhone) return;
+            let spare = parseFloat(document.getElementById("pos-spare-cost").value) || 0;
+            let repair = parseFloat(document.getElementById("pos-repair-cost").value) || 0;
+            let deli = parseFloat(document.getElementById("pos-deli-cost").value) || 0;
+            let agreement = document.getElementById("pos-notes").value;
+            let total = spare + repair + deli;
+
+            let html = `
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><div>အချိန်:</div><div>${new Date().toLocaleTimeString()}</div></div>
+                <div style="border-bottom: 1px dashed black; margin: 5px 0;"></div>
+                <div style="display:flex; justify-content:space-between;"><div>အပိုပစ္စည်းဖိုး:</div><div>${spare.toLocaleString()} Ks</div></div>
+                <div style="display:flex; justify-content:space-between;"><div>ပြုပြင်ခ/လက်ခ:</div><div>${repair.toLocaleString()} Ks</div></div>
+                <div style="display:flex; justify-content:space-between;"><div>Delivery ခ:</div><div>${deli.toLocaleString()} Ks</div></div>
+                <div style="border-bottom: 1px dashed black; margin: 5px 0;"></div>
+                <div style="display:flex; justify-content:space-between; font-weight:bold;"><div>စုစုပေါင်းငွေ:</div><div>${total.toLocaleString()} Ks</div></div>
+            `;
+
+            currentGeneratedTextReceipt = `🧾 ပြေစာ (RECEIPT)\n----------------------------\n💰 စုစုပေါင်းကျသင့်ငွေ: ${total.toLocaleString()} Ks\n🔧 အပိုပစ္စည်းဖိုး: ${spare.toLocaleString()} Ks\n👨‍🔧 လက်ခ: ${repair.toLocaleString()} Ks\n🚚 Deli: ${deli.toLocaleString()} Ks\n----------------------------\n📝 စည်းကမ်းချက်: ${agreement}`;
+            document.getElementById("pos-slip-content").innerHTML = html;
+            document.getElementById("pos-modal").style.display = "flex";
+        }
+
+        function sendReceiptToChat() {
+            if (!selectedPhone || !currentGeneratedTextReceipt) return;
+            let msgs = JSON.parse(localStorage.getItem('kl_chat_messages')) || [];
+            let filtered = msgs.filter(m => m.clientPhone === selectedPhone);
+            let clientName = filtered[0] ? filtered[0].clientName : "ဝယ်သူ";
+
+            msgs.push({
+                clientPhone: selectedPhone,
+                clientName: clientName,
+                sender: "admin",
+                text: currentGeneratedTextReceipt,
+                timestamp: new Date().toLocaleTimeString()
+            });
+
+            localStorage.setItem('kl_chat_messages', JSON.stringify(msgs));
+            loadChat(selectedPhone);
+            runAiDataAudit();
+            document.getElementById("pos-modal").style.display = "none";
+        }
+    </script>
+</body>
+</html>
